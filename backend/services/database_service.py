@@ -10,6 +10,13 @@ class DatabaseService:
             return [dict(row) for row in rows]
 
     @staticmethod
+    def add_drink(name: str, price: float, stock: int):
+        with get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("INSERT INTO getraenke (name, price, stock) VALUES (?, ?, ?)")
+            return cursor.lastrowid
+
+    @staticmethod
     def update_stock(drink_id: int, new_stock: int):
         with get_connection() as conn:
             cursor = conn.cursor()
