@@ -11,7 +11,7 @@ class VendingMachineApp(tk.Tk):
         self.minsize(700, 500)
 
         self.grid_rowconfigure(0, weight = 1)
-        self.grid_rowconfigure(1, weight = 1)
+        self.grid_rowconfigure(1, weight = 5)
 
 
 
@@ -35,68 +35,42 @@ class VendingMachineApp(tk.Tk):
         headerFrame = ttk.Frame(self, padding = 15)
         headerFrame.grid(column=0, row=1)
 
+        headerFrame.grid_columnconfigure(0, weight = 1)
+
         titleLabel = ttk.Label(
             headerFrame,
             text = "Getränkeautomat",
-            style = "TFrame"
+            style = "TLabel"
         )
-        titleLabel.pack(side = "left")
+        titleLabel.grid(row = 0, column = 0, sticky = "ew")
 
-        self.notebook = ttk.Notebook(self)
-        self.notebook.pack(expand = "true", padx = 15, pady = (0, 15))
-
-        self.customerFrame = (ttk.Frame(self.notebook, padding = 15))
-        self.notebook.add(self.customerFrame, text = "Kundensicht")
-
-        self.technicianFrame = (ttk.Frame(self.notebook, padding = 15))
-        self.notebook.add(self.technicianFrame, text = "Technikersicht")
-
-        self.drinkFrame = (ttk.Frame(self.notebook, padding = 15))
-        self.notebook.add(self.drinkFrame, text = "Getränkeauswahl")
+        # Frame um Getränke anzuzeigen/auszuwählen
+        drinkFrame = ttk.Frame(self, padding = 15)
+        drinkFrame.grid(column = 0, row = 1, sticky = "n")
 
 
-        self._buildCustomerView()
-        self._buildTechnicianView()
-        
+        #Funktionen für Getränke Buttons
+        def button1_pressed():
+            print("button was pressed")
 
-    def _buildCustomerView(self):
-        lbl = ttk.Label(
-            self.customerFrame,
-            text = "Bitte wählen Sie ein Getränk aus",
-            font = ("Helvetica", 12, "italic")
+        def button2_pressed():
+            pass
+
+        #Erstellen der Buttons für die Getränke
+        drink1Button = ttk.Button(
+            drinkFrame,
+            text = "Cola\n1,50€",
+            command = button1_pressed
         )
-        lbl.pack(anchor="w", pady=(0, 15))
+        drink1Button.grid(row = 0, column = 0, padx = 5)
 
-        #Platzhalter zum testen
-        drinks_grid = ttk.Frame(self.customerFrame)
-        drinks_grid.pack(fill="both", expand=True)
-
-
-
-        sample_lbl = ttk.Label(
-            self.drinkFrame,
-            text = "Welches Getränk möchten Sie?",
-            font = ("Helvetica", 12, "italic")
+        drink2Button = ttk.Button(
+            drinkFrame,
+            text = "Fanta\n1,50€",
+            command = button2_pressed
         )
-        sample_lbl.pack(anchor="w", pady=(0, 15))
-        # Beispiel-Button zum Testen
-        sample_btn = ttk.Button(
-            drinks_grid, 
-            text="Cola (1.50 €)", 
-            command=lambda: messagebox.showinfo("Auswahl", "Cola gewählt!")
-    )
-        sample_btn.grid(row=0, column=0, padx=10, pady=10, ipady=10)
+        drink2Button.grid(row = 0, column = 1, padx = 5)
 
-
-
-            
-
-    def _buildTechnicianView(self):
-        lbl = ttk.Label(
-            self.technicianFrame,
-            text = "Technikeranzeige",
-            font=("Helvetica", 12, "bold")
-        )
 
 
 
