@@ -71,6 +71,43 @@ class VendingMachineApp(tk.Tk):
         )
         drink2Button.grid(row = 0, column = 1, padx = 5)
 
+        drink2Button = ttk.Button(
+            drinkFrame,
+            text = "Fanta\n1,50€",
+            command = button2_pressed
+        )
+        drink2Button.grid(row = 0, column = 1, padx = 5)
+
+
+        # Buttons still to be altered!!!
+        drink2Button = ttk.Button(
+            drinkFrame,
+            text = "Fanta\n1,50€",
+            command = button2_pressed
+        )
+        drink2Button.grid(row = 0, column = 1, padx = 5)
+
+        drink2Button = ttk.Button(
+            drinkFrame,
+            text = "Fanta\n1,50€",
+            command = button2_pressed
+        )
+        drink2Button.grid(row = 0, column = 1, padx = 5)
+
+        drink2Button = ttk.Button(
+            drinkFrame,
+            text = "Fanta\n1,50€",
+            command = button2_pressed
+        )
+        drink2Button.grid(row = 0, column = 1, padx = 5)
+
+        drink2Button = ttk.Button(
+            drinkFrame,
+            text = "Fanta\n1,50€",
+            command = button2_pressed
+        )
+        drink2Button.grid(row = 0, column = 1, padx = 5)
+
 
 
 
