@@ -1,199 +1,90 @@
+import sys
+from pathlib import Path
 import tkinter as tk
 from tkinter import ttk
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+BACKEND_DIR = PROJECT_ROOT / "backend"
+for path in (PROJECT_ROOT, BACKEND_DIR):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
+
+from frontend.customer_view import CustomerView
+from frontend.technician_view import TechnicianLoginView, TechnicianView
+from services.vending_service import VendingService
 
 
 class VendingMachineApp(tk.Tk):
     def __init__(self):
         super().__init__()
-
         self.title("Getränkeautomat")
-        self.geometry("850x600")
-        self.minsize(700, 500)
+        self.geometry("1100x720")
+        self.minsize(900, 620)
+        self.configure(bg="#f4f5f7")
 
-        self.aspect(17, 12, 17, 12)
-
-        self.configure(bg = "#f4f5f7")
-
-
-        # Configure the main grid
-        #Determine the weight of rows and columns
-        self.grid_rowconfigure(0, weight = 0)
-        self.grid_rowconfigure(1, weight = 5)
-        self.grid_columnconfigure(0, weight = 1)
-
+        self.service = VendingService()
         self._setup_style()
-        self._create_layout()
 
-    def _setup_style(self):
-        # configure styles for the complete app
+        self.container = ttk.Frame(self)
+        self.container.pack(fill="both", expand=True)
+        self.container.rowconfigure(0, weight=1)
+        self.container.columnconfigure(0, weight=1)
+
+        self.customer_view = CustomerView(
+            self.container,
+            service=self.service,
+            on_open_technician=self.show_technician_login,
+        )
+        self.customer_view.grid(row=0, column=0, sticky="nsew")
+        self.login_view = None
+        self.technician_view = None
+        self.show_customer()
+
+    def _setup_style(self) -> None:
         self.style = ttk.Style()
         self.style.theme_use("clam")
-
-        # configure styles forspecific widgets
         self.style.configure("TFrame", background="#f4f5f7")
-        self.style.configure("TLabel", font=("Helvetica", 18), background = "#e8ecff", foreground = "#16202b")
-        self.style.configure("Header.TLabel", font=("Helvetica", 18, "bold"))
-        self.style.configure("TButton", font=("Helvetica", 10, "bold"))
-        self.style.configure("Action.TButton", background="#27ae60", foreground="white")
+        self.style.configure("TLabel", font=("Segoe UI", 14), background="#f4f5f7", foreground="#16202b")
+        self.style.configure("Header.TLabel", font=("Segoe UI", 26, "bold"), background="#f4f5f7")
+        self.style.configure("Section.TLabel", font=("Segoe UI", 16, "bold"), background="#f4f5f7")
+        self.style.configure("Info.TLabel", font=("Segoe UI", 14), background="#e8ecff")
+        self.style.configure("Amount.TLabel", font=("Segoe UI", 28, "bold"), background="#e8ecff")
+        self.style.configure("Status.TLabel", font=("Segoe UI", 13), background="#f4f5f7")
+        self.style.configure("TButton", font=("Segoe UI", 12, "bold"), padding=8)
+        self.style.configure("Nav.TButton", font=("Segoe UI", 12, "bold"), padding=10)
 
+    def _show(self, frame: ttk.Frame) -> None:
+        frame.tkraise()
 
-    def _create_layout(self):
-        headerFrame = ttk.Frame(self, padding = 15)
-        headerFrame.grid(column=0, row=0, sticky = "ew")
-        headerFrame.grid_columnconfigure(0, weight = 1)
+    def show_customer(self) -> None:
+        self.customer_view.refresh()
+        self._show(self.customer_view)
 
-        titleLabel = ttk.Label(
-            headerFrame,
-            text = "Getränkeautomat",
-            style = "Header.TLabel"
+    def show_technician_login(self) -> None:
+        if self.login_view is not None:
+            self.login_view.destroy()
+        self.login_view = TechnicianLoginView(
+            self.container,
+            on_success=self.show_technician,
+            on_cancel=self.show_customer,
         )
-        titleLabel.grid(row = 0, column = 0, sticky = "ew")
+        self.login_view.grid(row=0, column=0, sticky="nsew")
+        self._show(self.login_view)
 
-        # Frame to show and select drinks
-        drinkFrame = ttk.Frame(self, padding = 15)
-        drinkFrame.grid(column = 0, row = 1, sticky = "nsew")
-
-        drinkFrame.grid_columnconfigure((0, 1), weight = 1, uniform = "drink_rows")
-        drinkFrame.grid_rowconfigure((0, 1, 2), weight = 1, uniform = "drink_columns")
-
-        # Frame to show and input money
-        moneyFrame = ttk.Frame(self, padding = 15)
-        moneyFrame.grid(column = 1, row = 1, sticky = "nsew")
-        moneyFrame.grid_columnconfigure(0, weight = 1)
-        moneyFrame.grid_rowconfigure(0, weight = 1)
-        moneyFrame.grid_rowconfigure(1, weight = 5)
-
-
-        #functions for drink buttons
-        def button1_pressed():
-            print("Cola ausgewählt")
-
-        def button2_pressed():
-            print("Getränk 2 ausgewählt")
-
-        def button3_pressed():
-            print("Getränk 3 ausgewählt")
-
-        def button4_pressed():
-            print("Getränk 4 ausgewählt")
-
-        def button5_pressed():
-            print("Getränk 5 ausgewählt")
-
-        def button6_pressed():
-            print("Getränk 6 ausgewählt")
-
-        #Erstellen der Buttons für die Getränke
-        drink1Button = ttk.Button(
-            drinkFrame,
-            text = "Cola\n1,50€",
-            command = button1_pressed
+    def show_technician(self) -> None:
+        if self.technician_view is not None:
+            self.technician_view.destroy()
+        self.technician_view = TechnicianView(
+            self.container,
+            on_back=self.show_customer,
         )
-        drink1Button.grid(row = 0, column = 0, padx = 5, pady = 5, sticky = "nsew")
-
-        drink2Button = ttk.Button(
-            drinkFrame,
-            text = "Fanta\n1,50€",
-            command = button2_pressed
-        )
-        drink2Button.grid(row = 0, column = 1, padx = 5, pady = 5, sticky = "nsew")
-
-        drink3Button = ttk.Button(
-            drinkFrame,
-            text = "3\n1,50€",
-            command = button3_pressed
-        )
-        drink3Button.grid(row = 1, column = 0, padx = 5, pady = 5, sticky = "nsew")
-
-        drink4Button = ttk.Button(
-            drinkFrame,
-            text = "4\n1,50€",
-            command = button4_pressed
-        )
-        drink4Button.grid(row = 1, column = 1, padx = 5, pady = 5, sticky = "nsew")
-
-        drink5Button = ttk.Button(
-            drinkFrame,
-            text = "5\n1,50€",
-            command = button5_pressed
-        )
-        drink5Button.grid(row = 2, column = 0, padx = 5, pady = 5, sticky = "nsew")
-
-        drink6Button = ttk.Button(
-            drinkFrame,
-            text = "6\n1,50€",
-            command = button6_pressed 
-        )
-        drink6Button.grid(row = 2, column = 1, padx = 5, pady = 5, sticky = "nsew")
-
-        #funcitons for buttons inside moneyFrame
-
-        def tenCentButton_pressed():
-            pass
-        def twentyCentButton_pressed():
-            pass
-        def fiftyCentButton_pressed():
-            pass
-        def oneEuroButton_pressed():
-            pass
-        def twoEuroButton_pressed():
-            pass
-        
-
-        # Display for current and total amount
-        moneyInput = ttk.Label(
-            moneyFrame,
-            text = "test",
-            style = "TLabel"
-            )
-        moneyInput.grid(row = 0, column = 0, padx = 5, pady = 5, sticky = "nsew")
-
-
-        #Buttons for the input of money
-        tenCentButton  =ttk.Button(
-            moneyFrame,
-            text = "10 Cent",
-            command = tenCentButton_pressed
-        )
-        tenCentButton.grid(row = 1, column = 0, padx = 5, pady = 5, sticky = "nsew")
-
-
-        twentyCentButton  =ttk.Button(
-            moneyFrame,
-            text = "20 Cent",
-            command = twentyCentButton_pressed
-        )
-        twentyCentButton.grid(row = 1, column = 1, padx = 5, pady = 5, sticky = "nsew")
-
-
-        fiftyCentButton  =ttk.Button(
-            moneyFrame,
-            text = "50 Cent",
-            command = fiftyCentButton_pressed
-        )
-        fiftyCentButton.grid(row = 1, column = 2, padx = 5, pady = 5, sticky = "nsew")
-
-
-        oneEuroButton  =ttk.Button(
-            moneyFrame,
-            text = "1 Euro",
-            command = oneEuroButton_pressed
-        )
-        oneEuroButton.grid(row = 1, column = 3, padx = 5, pady = 5, sticky = "nsew")
-
-
-        twoEuroButton  =ttk.Button(
-            moneyFrame,
-            text = "2 Euro",
-            command = twoEuroButton_pressed
-        )
-        twoEuroButton.grid(row = 1, column = 4, padx = 5, pady = 5, sticky = "nsew")
-
-
-
-
+        self.technician_view.grid(row=0, column=0, sticky="nsew")
+        self._show(self.technician_view)
 
 
 if __name__ == "__main__":
+    from database.db import init_db
+
+    init_db()
     app = VendingMachineApp()
     app.mainloop()
