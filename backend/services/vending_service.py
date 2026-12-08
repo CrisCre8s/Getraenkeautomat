@@ -1,3 +1,4 @@
+from database.db import transaction
 from models.drink import Drink
 from models.money_storage import COIN_VALUES, coins_total, empty_coin_map, format_euro
 from services.database_service import DatabaseService
@@ -91,12 +92,14 @@ class VendingService:
                 "oder eine andere Münze einwerfen."
             )
 
-        if not DatabaseService.decrease_stock(drink.id):
-            raise PurchaseError(f"{drink.name} ist ausverkauft.")
-
-        DatabaseService.add_coins("deposit_vault", self.inserted_coins)
-        DatabaseService.remove_coins("change_vault", change_coins)
-        DatabaseService.log_sale(drink)
+        # Alle Buchungen des Kaufs laufen in EINER Transaktion:
+        # Entweder wird alles gespeichert oder bei einem Fehler nichts.
+        with transaction() as conn:
+            if not DatabaseService.decrease_stock(drink.id, conn):
+                raise PurchaseError(f"{drink.name} ist ausverkauft.")
+            DatabaseService.add_coins("deposit_vault", self.inserted_coins, conn)
+            DatabaseService.remove_coins("change_vault", change_coins, conn)
+            DatabaseService.log_sale(drink, conn)
 
         result = {
             "drink": drink,

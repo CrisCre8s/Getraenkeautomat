@@ -1,4 +1,6 @@
-from database.db import get_connection
+import sqlite3
+
+from database.db import get_connection, transaction
 from models.drink import Drink
 from models.money_storage import COIN_VALUES, VaultState, empty_coin_map
 
@@ -85,17 +87,21 @@ class DatabaseService:
             )
 
     @staticmethod
-    def decrease_stock(drink_id: int) -> bool:
-        with get_connection() as conn:
-            cursor = conn.execute(
-                """
-                UPDATE drinks
-                SET stock_quantity = stock_quantity - 1
-                WHERE id = ? AND stock_quantity > 0
-                """,
-                (drink_id,),
-            )
-            return cursor.rowcount == 1
+    def decrease_stock(drink_id: int, conn: sqlite3.Connection | None = None) -> bool:
+        # Ohne übergebene Verbindung: eigene Transaktion öffnen.
+        # Mit Verbindung: Teil einer größeren Transaktion (z. B. beim Kauf).
+        if conn is None:
+            with transaction() as conn:
+                return DatabaseService.decrease_stock(drink_id, conn)
+        cursor = conn.execute(
+            """
+            UPDATE drinks
+            SET stock_quantity = stock_quantity - 1
+            WHERE id = ? AND stock_quantity > 0
+            """,
+            (drink_id,),
+        )
+        return cursor.rowcount == 1
 
     @staticmethod
     def get_vault(table_name: str) -> VaultState:
@@ -112,27 +118,38 @@ class DatabaseService:
         return VaultState(coins=coins)
 
     @staticmethod
-    def add_coins(table_name: str, coins: dict[int, int]) -> None:
+    def add_coins(
+        table_name: str,
+        coins: dict[int, int],
+        conn: sqlite3.Connection | None = None,
+    ) -> None:
         if table_name not in {"change_vault", "deposit_vault"}:
             raise ValueError("Ungültiges Geldfach")
-        with get_connection() as conn:
-            for value, quantity in coins.items():
-                if value not in COIN_VALUES or quantity == 0:
-                    continue
-                conn.execute(
-                    f"""
-                    UPDATE {table_name}
-                    SET quantity = quantity + ?
-                    WHERE cents_value = ?
-                    """,
-                    (quantity, value),
-                )
+        if conn is None:
+            with transaction() as conn:
+                return DatabaseService.add_coins(table_name, coins, conn)
+        for value, quantity in coins.items():
+            if value not in COIN_VALUES or quantity == 0:
+                continue
+            conn.execute(
+                f"""
+                UPDATE {table_name}
+                SET quantity = quantity + ?
+                WHERE cents_value = ?
+                """,
+                (quantity, value),
+            )
 
     @staticmethod
-    def remove_coins(table_name: str, coins: dict[int, int]) -> None:
+    def remove_coins(
+        table_name: str,
+        coins: dict[int, int],
+        conn: sqlite3.Connection | None = None,
+    ) -> None:
         DatabaseService.add_coins(
             table_name,
             {value: -quantity for value, quantity in coins.items()},
+            conn,
         )
 
     @staticmethod
@@ -143,15 +160,17 @@ class DatabaseService:
         return emptied
 
     @staticmethod
-    def log_sale(drink: Drink) -> None:
-        with get_connection() as conn:
-            conn.execute(
-                """
-                INSERT INTO sales_log (drink_id, drink_name, price_cents)
-                VALUES (?, ?, ?)
-                """,
-                (drink.id, drink.name, drink.price_cents),
-            )
+    def log_sale(drink: Drink, conn: sqlite3.Connection | None = None) -> None:
+        if conn is None:
+            with transaction() as conn:
+                return DatabaseService.log_sale(drink, conn)
+        conn.execute(
+            """
+            INSERT INTO sales_log (drink_id, drink_name, price_cents)
+            VALUES (?, ?, ?)
+            """,
+            (drink.id, drink.name, drink.price_cents),
+        )
 
     @staticmethod
     def get_sales() -> list[dict]:

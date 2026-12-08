@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -22,6 +23,25 @@ def get_connection() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
+
+
+@contextmanager
+def transaction():
+    """Fasst mehrere Datenbankänderungen zu einer Transaktion zusammen.
+
+    Läuft der with-Block ohne Fehler durch, wird alles gemeinsam gespeichert
+    (Commit). Tritt ein Fehler auf, wird alles rückgängig gemacht (Rollback).
+    Die Verbindung wird in jedem Fall geschlossen.
+    """
+    conn = get_connection()
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def init_db() -> None:
