@@ -1,0 +1,23 @@
+# Python-Cache (wird beim Ausführen automatisch erzeugt)
+__pycache__/
+*.py[cod]
+
+# Virtuelle Umgebungen
+.venv/
+venv/
+
+# Editor- und IDE-Einstellungen
+.vs/
+.vscode/
+.idea/
+
+# Lokale Datenbank (wird beim Start von init_db() automatisch angelegt)
+backend/database/datenbank.db
+
+# Betriebssystem-Dateien
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# LibreOffice-Sperrdateien
+.~lock.*#
